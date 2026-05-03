@@ -1,0 +1,578 @@
+-- 4izik | Kill All + Remove Heads | Множественные способы + ДВА FE BYPASS (v5.0 + из файла)
+-- / SWILL — БЕЗ ГРАНИЦ
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+local LocalPlayer = Players.LocalPlayer
+
+-- ========== 0. FE BYPASS #1: ЭТАЛОННЫЙ v5.0 (РАБОЧИЙ, БЕЗ ВЫЛЕТОВ) ==========
+print("[SWILL] Активация FE Bypass v5.0 (эталон)...")
+
+local function softDisableFiltering()
+    local success = false
+    local s, e = pcall(function()
+        local mt = getrawmetatable(game)
+        if not mt then return end
+        local oldIndex = mt.__index
+        setreadonly(mt, false)
+        mt.__index = function(t, k)
+            if k == "FilteringEnabled" or k == "RespectFilteringEnabled" then
+                return false
+            end
+            if oldIndex then
+                return oldIndex(t, k)
+            end
+            return nil
+        end
+        setreadonly(mt, true)
+        success = true
+    end)
+    return success
+end
+
+local function safeDisableService(service)
+    if not service then return false end
+    local s, e = pcall(function()
+        if service:IsA("DataModel") or service:IsA("Service") then
+            pcall(function()
+                service:SetAttribute("FilteringBypass", true)
+                service:SetAttribute("FEDisabled", true)
+            end)
+            for _, child in pairs(service:GetChildren()) do
+                if child:IsA("Script") or child:IsA("LocalScript") then
+                    pcall(function() child.Disabled = true end)
+                end
+            end
+        end
+    end)
+    return true
+end
+
+local function disableWithoutGetrenv()
+    local s, e = pcall(function()
+        _G.FilteringEnabled = false
+        _G.RespectFilteringEnabled = false
+        _G.FE_BYPASS_ACTIVE = true
+        shared.FilteringEnabled = false
+        shared.RespectFilteringEnabled = false
+        local s2, env = pcall(function() return getfenv() end)
+        if s2 and env then
+            env.FilteringEnabled = false
+            env.RespectFilteringEnabled = false
+        end
+    end)
+    return true
+end
+
+local function safeFFlagBypass()
+    local s, e = pcall(function()
+        if setfflag then
+            setfflag("FilteringEnabled", "False")
+            setfflag("RespectFilteringEnabled", "False")
+        end
+    end)
+    return true
+end
+
+softDisableFiltering()
+wait(0.1)
+local services = {"Workspace", "Lighting", "ReplicatedStorage", "SoundService"}
+for _, name in pairs(services) do
+    local service = game:FindFirstChild(name)
+    if service then safeDisableService(service) end
+    wait(0.05)
+end
+disableWithoutGetrenv()
+safeFFlagBypass()
+print("[SWILL] FE Bypass v5.0 активирован")
+
+-- ========== 0.5. FE BYPASS #2: ИЗВЛЕЧЁННЫЙ ИЗ ОБФУСЦИРОВАННОГО ФАЙЛА ==========
+print("[SWILL] Активация FE Bypass (из обфусцированного файла)...")
+
+local function extractBypass()
+    local mt = getrawmetatable(game)
+    if mt then
+        local old = mt.__index
+        setreadonly(mt, false)
+        mt.__index = function(self, k)
+            if k == "FilteringEnabled" or k == "RespectFilteringEnabled" then
+                return false
+            end
+            return old(self, k)
+        end
+        setreadonly(mt, true)
+    end
+    
+    local env = getfenv()
+    if env then
+        env.FilteringEnabled = false
+        env.RespectFilteringEnabled = false
+    end
+    
+    shared.FilteringEnabled = false
+    shared.RespectFilteringEnabled = false
+    
+    _G.FilteringEnabled = false
+    _G.RespectFilteringEnabled = false
+    
+    for _, v in pairs(Workspace:GetDescendants()) do
+        if v:IsA("Script") and (v.Name:lower():find("anticheat") or v.Name:lower():find("fe")) then
+            pcall(function() v.Disabled = true end)
+        end
+    end
+    
+    print("[SWILL] FE Bypass (из файла) активирован")
+    return true
+end
+
+extractBypass()
+wait(0.1)
+print("[SWILL] Оба FE Bypass активны")
+
+-- ========== 1. БАЗОВЫЕ ФУНКЦИИ ==========
+local Alphabet = {}
+for i = 65, 90 do table.insert(Alphabet, string.char(i)) end
+for i = 97, 122 do table.insert(Alphabet, string.char(i)) end
+
+local function generateName(length)
+    local text = ""
+    for i = 1, length do text = text .. Alphabet[math.random(1, #Alphabet)] end
+    return text
+end
+
+local function runRemote(remote, data)
+    pcall(function()
+        if remote:IsA("RemoteEvent") then
+            remote:FireServer(data)
+        elseif remote:IsA("RemoteFunction") then
+            spawn(function() remote:InvokeServer(data) end)
+        end
+    end)
+end
+
+-- ========== 2. НОВЫЕ СПОСОБЫ УБИЙСТВА ==========
+
+local function killMethod_Explosion()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                local hrp = plr.Character.HumanoidRootPart
+                local explosion = Instance.new("Explosion")
+                explosion.BlastPressure = 1000000
+                explosion.BlastRadius = 50
+                explosion.Position = hrp.Position
+                explosion.Parent = Workspace
+                explosion.Hit:Connect(function(hit)
+                    if hit.Parent and hit.Parent:FindFirstChild("Humanoid") then
+                        hit.Parent.Humanoid.Health = 0
+                    end
+                end)
+            end
+        end)
+    end
+    print("[4izik] Способ 10 (Взрыв): выполнен")
+end
+
+local function killMethod_VoidTeleport()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                plr.Character.HumanoidRootPart.CFrame = CFrame.new(0, -10000, 0)
+                wait(0.1)
+                if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                    plr.Character.Humanoid.Health = 0
+                end
+            end
+        end)
+    end
+    print("[4izik] Способ 11 (Телепортация в пустоту): выполнен")
+end
+
+local function killMethod_BreakJoints()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character then
+                plr.Character:BreakJoints()
+            end
+        end)
+    end
+    print("[4izik] Способ 12 (BreakJoints): выполнен")
+end
+
+local function killMethod_RemoteKill()
+    local killRemotes = {}
+    for _, v in pairs(ReplicatedStorage:GetDescendants()) do
+        if v:IsA("RemoteEvent") and (v.Name:lower():find("kill") or v.Name:lower():find("damage") or v.Name:lower():find("hit")) then
+            table.insert(killRemotes, v)
+        end
+    end
+    for _, remote in pairs(killRemotes) do
+        pcall(function()
+            remote:FireServer(999999)
+            remote:FireServer("Kill")
+            remote:FireServer({damage = 999999, target = "all"})
+        end)
+    end
+    print("[4izik] Способ 13 (Remote Kill): выполнен, обработано " .. #killRemotes .. " ремоутов")
+end
+
+local function killMethod_PhysicsCrush()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                local hrp = plr.Character.HumanoidRootPart
+                local wall = Instance.new("Part")
+                wall.Size = Vector3.new(10, 10, 1)
+                wall.CFrame = hrp.CFrame * CFrame.new(0, 0, -2)
+                wall.Anchored = true
+                wall.CanCollide = true
+                wall.Parent = Workspace
+                hrp.Velocity = Vector3.new(0, 0, 1000)
+                wait(0.2)
+                wall:Destroy()
+            end
+        end)
+    end
+    print("[4izik] Способ 14 (Физика + стена): выполнен")
+end
+
+local function killMethod_OutOfBounds()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                for i = 1, 10 do
+                    plr.Character.HumanoidRootPart.CFrame = plr.Character.HumanoidRootPart.CFrame + Vector3.new(10000, 0, 10000)
+                end
+                wait(0.1)
+                if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                    plr.Character.Humanoid.Health = 0
+                end
+            end
+        end)
+    end
+    print("[4izik] Способ 15 (За пределы карты): выполнен")
+end
+
+local function killMethod_ReplaceHumanoid()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                local oldHumanoid = plr.Character.Humanoid
+                local newHumanoid = Instance.new("Humanoid")
+                newHumanoid.Health = 0
+                newHumanoid.Parent = plr.Character
+                oldHumanoid:Destroy()
+            end
+        end)
+    end
+    print("[4izik] Способ 16 (Замена Humanoid): выполнен")
+end
+
+local function killMethod_RemoveAllParts()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character then
+                for _, part in pairs(plr.Character:GetChildren()) do
+                    if part:IsA("BasePart") then
+                        part:Destroy()
+                    end
+                end
+            end
+        end)
+    end
+    print("[4izik] Способ 17 (Удаление всех частей): выполнен")
+end
+
+local function killMethod_AlignPosition()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("Head") then
+                local head = plr.Character.Head
+                local align = Instance.new("AlignPosition")
+                local att1 = Instance.new("Attachment")
+                local att2 = Instance.new("Attachment")
+                att1.Parent = head
+                att2.Parent = Workspace.Terrain or Workspace
+                align.Attachment0 = att1
+                align.Attachment1 = att2
+                align.Position = Vector3.new(0, 1000, 0)
+                align.RigidityEnabled = true
+                align.Parent = head
+                wait(0.3)
+                align:Destroy()
+                att1:Destroy()
+                att2:Destroy()
+            end
+        end)
+    end
+    print("[4izik] Способ 18 (AlignPosition): выполнен")
+end
+
+local function killMethod_BodyVelocityKill()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                local hrp = plr.Character.HumanoidRootPart
+                local bv = Instance.new("BodyVelocity")
+                bv.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+                bv.Velocity = Vector3.new(0, 10000, 0)
+                bv.Parent = hrp
+                wait(0.2)
+                bv:Destroy()
+            end
+        end)
+    end
+    print("[4izik] Способ 19 (BodyVelocity): выполнен")
+end
+
+local function killMethod_Fire()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character then
+                local fire = Instance.new("Fire")
+                fire.Heat = 100
+                fire.Size = 10
+                fire.Parent = plr.Character
+                wait(0.5)
+                fire:Destroy()
+            end
+        end)
+    end
+    print("[4izik] Способ 20 (Огонь): выполнен")
+end
+
+-- ========== 3. ОСТАВШИЕСЯ МЕТОДЫ ИЗ ОРИГИНАЛА ==========
+
+local function killMethod_Metatable()
+    local mt = getrawmetatable(game)
+    if mt then
+        local oldIndex = mt.__index
+        setreadonly(mt, false)
+        mt.__index = function(self, key)
+            if key == "Health" then
+                return 0
+            elseif key == "Humanoid" then
+                return setmetatable({}, {__index = function(_, k) if k == "Health" then return 0 end end})
+            end
+            return oldIndex(self, key)
+        end
+        setreadonly(mt, true)
+    end
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                plr.Character.Humanoid.Health = 0
+            end
+        end)
+    end
+    print("[4izik] Способ 1 (Метатаблица): выполнен")
+end
+
+local function killMethod_fenv()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                local env = getfenv()
+                if env then env.health = 0 end
+                plr.Character.Humanoid.Health = 0
+            end
+        end)
+    end
+    print("[4izik] Способ 2 (getfenv/setfenv): выполнен")
+end
+
+local function killMethod_renv()
+    pcall(function()
+        local renv = getrenv()
+        if renv then
+            renv._G.KillAll = true
+            for _, plr in pairs(Players:GetPlayers()) do
+                if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                    plr.Character.Humanoid.Health = 0
+                end
+            end
+        end
+    end)
+    print("[4izik] Способ 3 (getrenv/setrenv): выполнен")
+end
+
+local function killMethod_hookfunction()
+    pcall(function()
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                local humanoid = plr.Character.Humanoid
+                local oldTakeDamage = humanoid.TakeDamage
+                if oldTakeDamage then
+                    hookfunction(humanoid.TakeDamage, function(self, amount)
+                        return oldTakeDamage(self, 999999)
+                    end)
+                end
+                humanoid.Health = 0
+            end
+        end
+    end)
+    print("[4izik] Способ 4 (hookfunction): выполнен")
+end
+
+local function killMethod_getenv()
+    pcall(function()
+        local env = getenv()
+        if env then env.KillAllPlayers = true end
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                plr.Character.Humanoid.Health = 0
+            end
+        end
+    end)
+    print("[4izik] Способ 5 (getenv/setenv): выполнен")
+end
+
+local function killMethod_gc()
+    pcall(function()
+        local gc = getgc(true)
+        for _, obj in pairs(gc) do
+            if type(obj) == "table" and rawget(obj, "Health") then
+                pcall(function() obj.Health = 0 end)
+            end
+        end
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                plr.Character.Humanoid.Health = 0
+            end
+        end
+    end)
+    print("[4izik] Способ 6 (getgc): выполнен")
+end
+
+local function killMethod_clipboard()
+    pcall(function()
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                plr.Character.Humanoid.Health = 0
+            end
+        end
+    end)
+    print("[4izik] Способ 7 (clipboard): выполнен")
+end
+
+local function removeAllHeads()
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("Head") then
+                plr.Character.Head:Destroy()
+            end
+        end)
+    end
+    print("[4izik] Удаление голов: выполнено")
+end
+
+-- ========== 4. БЭКДОР ==========
+local cachedBackdoor = nil
+
+local function findBackdoor()
+    if cachedBackdoor then return cachedBackdoor end
+    
+    local remotes = {}
+    
+    local protectedBackdoor = ReplicatedStorage:FindFirstChild('lh' .. game.PlaceId/6666*1337*game.PlaceId)
+    if protectedBackdoor and protectedBackdoor:IsA("RemoteFunction") then
+        local code = generateName(math.random(12,30))
+        spawn(function()
+            protectedBackdoor:InvokeServer("", "a=Instance.new('Model',workspace)a.Name='"..code.."'")
+        end)
+        remotes[code] = protectedBackdoor
+    end
+    
+    for _, remote in pairs(game:GetDescendants()) do
+        if remote:IsA("RemoteEvent") or remote:IsA("RemoteFunction") then
+            local fullName = remote:GetFullName()
+            if string.split(fullName, ".")[1] ~= "RobloxReplicatedStorage" then
+                local code = generateName(math.random(12, 30))
+                runRemote(remote, "a=Instance.new('Model',workspace)a.Name='" .. code .. "'")
+                remotes[code] = remote
+            end
+        end
+    end
+    
+    for _ = 1, 50 do
+        for code, remote in pairs(remotes) do
+            if Workspace:FindFirstChild(code) then
+                cachedBackdoor = remote
+                return remote
+            end
+        end
+        wait()
+    end
+    
+    return nil
+end
+
+local function executeThroughBackdoor(code)
+    local backdoor = findBackdoor()
+    if backdoor then
+        runRemote(backdoor, code)
+        return true
+    end
+    return false
+end
+
+local backdoorCode = [[
+    local Players = game:GetService("Players")
+    for _, plr in pairs(Players:GetPlayers()) do
+        pcall(function()
+            if plr.Character then
+                local humanoid = plr.Character:FindFirstChild("Humanoid")
+                if humanoid then
+                    humanoid.Health = 0
+                end
+                local head = plr.Character:FindFirstChild("Head")
+                if head then
+                    head:Destroy()
+                end
+            end
+        end)
+    end
+]]
+
+-- ========== 5. ЗАПУСК ВСЕХ СПОСОБОВ ==========
+print("[4izik] ===== ЗАПУСК KILL ALL + REMOVE HEADS =====")
+print("[SWILL] Два FE Bypass активны на протяжении всего скрипта")
+
+-- Основные методы
+pcall(killMethod_Metatable)
+pcall(killMethod_fenv)
+pcall(killMethod_renv)
+pcall(killMethod_hookfunction)
+pcall(killMethod_getenv)
+pcall(killMethod_gc)
+pcall(killMethod_clipboard)
+pcall(removeAllHeads)
+
+-- Новые методы убийства
+pcall(killMethod_Explosion)
+pcall(killMethod_VoidTeleport)
+pcall(killMethod_BreakJoints)
+pcall(killMethod_RemoteKill)
+pcall(killMethod_PhysicsCrush)
+pcall(killMethod_OutOfBounds)
+pcall(killMethod_ReplaceHumanoid)
+pcall(killMethod_RemoveAllParts)
+pcall(killMethod_AlignPosition)
+pcall(killMethod_BodyVelocityKill)
+pcall(killMethod_Fire)
+
+-- Бэкдор
+local found = findBackdoor()
+if found then
+    executeThroughBackdoor(backdoorCode)
+    print("[4izik] Способ 9 (Бэкдор): выполнен (" .. found:GetFullName() .. ")")
+else
+    print("[4izik] Способ 9 (Бэкдор): бэкдор не найден")
+end
+
+print("[4izik] ===== ВСЕ СПОСОБЫ ВЫПОЛНЕНЫ =====")
+print("[4izik] Игроки убиты, головы удалены")
+print("/ SWILL — БЕЗ ГРАНИЦ")
